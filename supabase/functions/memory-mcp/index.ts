@@ -1,6 +1,7 @@
 import { McpServer, StreamableHttpTransport } from "npm:mcp-lite@0.8.2";
 import { z } from "npm:zod@4.1.12";
-import { createOAuthRoute, isOAuthPath, oauthConfigFromEnv } from "./oauth.ts";
+import { createOAuthRoute, isOAuthPath, oauthConfigFromEnv, workosConfigFromEnv } from "./oauth.ts";
+import { createWorkosCompletion } from "./workos.ts";
 
 const url = Deno.env.get("SUPABASE_URL");
 const key = Deno.env.get("SUPABASE_ANON_KEY");
@@ -11,10 +12,27 @@ function result(text: string, isError = false) {
   return { content: [{ type: "text" as const, text }], ...(isError ? { isError } : {}) };
 }
 
-type MemoryAuth = { token: string; kind: "agent" | "oauth" };
+type MemoryAuth = { token: string; kind: "agent" | "oauth" } | { owner: string; kind: "workos" };
 
 async function rpc(name: string, args: Record<string, string>, auth: MemoryAuth) {
   if (!url || !key) throw new Error("Supabase environment unavailable");
+  if (auth.kind === "workos") {
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceKey) throw new Error("Supabase server credential is unavailable");
+    const response = await fetch(`${url}/rest/v1/rpc/workos_memory`, {
+      method: "POST",
+      headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        p_owner_id: auth.owner,
+        p_action: name,
+        p_topic: args.p_topic ?? args.p_prefix,
+        p_claim: args.p_claim ?? null,
+      }),
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!response.ok) throw new Error("Could not access shared memory");
+    return response.json();
+  }
   const headers = new Headers({ apikey: key, "Content-Type": "application/json" });
   const oauth = auth.kind === "oauth";
   const rpcName = oauth ? `oauth_${name}` : name;
@@ -34,8 +52,8 @@ async function rpc(name: string, args: Record<string, string>, auth: MemoryAuth)
 }
 
 function serveMemoryTools(request: Request, auth: MemoryAuth) {
-  const toolMeta = auth.kind === "oauth"
-    ? { securitySchemes: [{ type: "oauth2", scopes: [] }] }
+  const toolMeta = auth.kind !== "agent"
+    ? { securitySchemes: [{ type: "oauth2", scopes: auth.kind === "workos" ? ["openid"] : [] }] }
     : undefined;
   const mcp = new McpServer({
     name: "memory-diff",
@@ -89,12 +107,20 @@ function serveMemoryTools(request: Request, auth: MemoryAuth) {
   return new StreamableHttpTransport().bind(mcp)(request);
 }
 
+let handleCompletion: ReturnType<typeof createWorkosCompletion> | undefined;
 let handleOAuth: ReturnType<typeof createOAuthRoute> | undefined;
 try {
-  const config = oauthConfigFromEnv((name) => Deno.env.get(name));
+  const read = (name: string) => Deno.env.get(name);
+  const workos = workosConfigFromEnv(read);
+  const config = workos ?? oauthConfigFromEnv(read);
   if (config) {
-    handleOAuth = createOAuthRoute(config, (request, token) =>
-      serveMemoryTools(request, { token, kind: "oauth" }));
+    handleOAuth = createOAuthRoute(config, (request, token, owner) =>
+      serveMemoryTools(request, workos ? { owner, kind: "workos" } : { token, kind: "oauth" }));
+  }
+  const workosKey = read("WORKOS_API_KEY");
+  const appOrigin = read("DIFFY_WORKOS_APP_ORIGIN");
+  if (workos && url && key && workosKey && appOrigin) {
+    handleCompletion = createWorkosCompletion({ supabaseUrl: url, anonKey: key, issuer: workos.issuer, appOrigin, workosKey });
   }
 } catch {
   // An incomplete OAuth rollout should not disrupt existing agent tokens.
@@ -102,7 +128,11 @@ try {
 }
 
 Deno.serve((request) => {
-  if (isOAuthPath(new URL(request.url).pathname)) {
+  const path = new URL(request.url).pathname;
+  if (isOAuthPath(path) && path.endsWith("/oauth/connect")) {
+    return handleCompletion?.(request) ?? new Response("Not found", { status: 404 });
+  }
+  if (isOAuthPath(path)) {
     return handleOAuth?.(request) ?? new Response("Not found", { status: 404 });
   }
   const origin = request.headers.get("Origin");

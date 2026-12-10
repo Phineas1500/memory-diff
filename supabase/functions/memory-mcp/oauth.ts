@@ -4,9 +4,10 @@ type OAuthConfig = {
   issuer: string;
   resource: string;
   clientId: string;
+  provider?: "workos";
 };
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 function canonicalHttpsUrl(value: string): URL {
   const url = new URL(value);
@@ -34,6 +35,22 @@ export function oauthConfigFromEnv(read: (key: string) => string | undefined) {
   return { issuer, resource, clientId };
 }
 
+export function workosConfigFromEnv(read: (key: string) => string | undefined) {
+  if (read("DIFFY_MCP_WORKOS_ENABLED") !== "true") return null;
+  const issuer = read("DIFFY_WORKOS_ISSUER") ?? "";
+  const resource = read("DIFFY_MCP_OAUTH_RESOURCE") ?? "";
+  const clientId = read("DIFFY_WORKOS_CLIENT_ID") ?? "";
+  const issuerURL = new URL(issuer);
+  const resourceURL = canonicalHttpsUrl(resource);
+  if (issuerURL.protocol !== "https:" || issuerURL.origin !== issuer ||
+      !issuerURL.hostname.endsWith(".authkit.app") ||
+      resourceURL.pathname !== "/functions/v1/memory-mcp/oauth" ||
+      !/^(?:client_[A-Za-z0-9]+|https:\/\/chatgpt\.com\/oauth\/(?:[a-zA-Z0-9_-]+\/)?client\.json)$/.test(clientId)) {
+    throw new Error("Expected the configured AuthKit issuer, Diffy resource, and ChatGPT client");
+  }
+  return { issuer, resource, clientId, provider: "workos" as const };
+}
+
 export function isOAuthPath(pathname: string) {
   return pathname === "/memory-mcp/oauth" ||
     pathname.startsWith("/memory-mcp/oauth/") ||
@@ -43,10 +60,10 @@ export function isOAuthPath(pathname: string) {
 
 export function createOAuthRoute(
   config: OAuthConfig,
-  handle: (request: Request, token: string) => Promise<Response>,
+  handle: (request: Request, token: string, subject: string) => Promise<Response>,
   // Used by offline tests to supply a local key set.
   jwks: Parameters<typeof jwtVerify>[1] = createRemoteJWKSet(
-    new URL(`${config.issuer}/.well-known/jwks.json`),
+    new URL(`${config.issuer}/${config.provider === "workos" ? "oauth2/jwks" : ".well-known/jwks.json"}`),
   ),
 ) {
   const metadataUrl = `${config.resource}/oauth-protected-resource`;
@@ -66,6 +83,7 @@ export function createOAuthRoute(
         resource: config.resource,
         authorization_servers: [config.issuer],
         bearer_methods_supported: ["header"],
+        ...(config.provider === "workos" ? { scopes_supported: ["openid"] } : {}),
       }, { headers });
     }
     if (!path.endsWith("/memory-mcp/oauth")) return new Response("Not found", { status: 404 });
@@ -76,6 +94,7 @@ export function createOAuthRoute(
     const token = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
     if (!token) return new Response("Connect a Diffy account", { status: 401, headers: challenge });
 
+    let subject: string;
     try {
       const { payload } = await jwtVerify(token, jwks, {
         algorithms: ["ES256", "RS256"],
@@ -83,14 +102,20 @@ export function createOAuthRoute(
         audience: config.resource,
         requiredClaims: ["exp", "sub", "client_id"],
       });
+      const permitted = config.provider === "workos"
+        ? typeof payload.sid === "string" && payload.sid.length > 0 &&
+          typeof payload.scope === "string" && payload.scope.split(" ").includes("openid") &&
+          payload.sub_profile !== "ai_agent"
+        : payload.role === "authenticated";
       if (payload.aud !== config.resource || payload.client_id !== config.clientId ||
-          payload.role !== "authenticated" || !uuid.test(payload.sub ?? "")) {
+          !permitted || typeof payload.sub !== "string" || !uuid.test(payload.sub)) {
         return new Response("OAuth token is not valid for Diffy", { status: 401, headers: challenge });
       }
+      subject = payload.sub;
     } catch {
       return new Response("OAuth token is not valid for Diffy", { status: 401, headers: challenge });
     }
 
-    return handle(request, token);
+    return handle(request, token, subject);
   };
 }
