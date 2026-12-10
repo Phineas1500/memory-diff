@@ -93,7 +93,9 @@ begin
     raise insufficient_privilege using message = 'Unapproved OAuth client for Diffy';
   end if;
   select jsonb_build_object('topic', topic, 'decision', decision, 'published_at', published_at)
-    into approved from public.resolutions where owner_id = auth.uid() and topic = p_topic;
+    into approved
+    from public.resolutions
+    where owner_id = auth.uid() and topic = p_topic and unpublished_at is null;
   return approved;
 end;
 $$;
