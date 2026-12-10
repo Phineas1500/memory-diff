@@ -17,7 +17,7 @@ const brands = [
   { test: /windsurf/i, inline: windsurfMark, lane: "#0b9e8a" },
   { test: /openai|chatgpt|\bgpt\b/i, inline: openaiMark, lane: "#0f8f72" },
 ];
-const fallbackLanes = ["#0e9384", "#c11574", "#6938ef", "#b54708", "#3b7c0f", "#026aa2"];
+const fallbackLanes = ["#0e9384", "#c11574", "#b54708", "#3b7c0f", "#6938ef", "#026aa2"];
 
 export const clientPresets = [
   { id: "claude", name: "Claude Code" },
@@ -27,11 +27,14 @@ export const clientPresets = [
 
 const brandFor = (source) => brands.find(({ test }) => test.test(source));
 
-export function agentLane(source, index = 0) {
-  return brandFor(source)?.lane ?? fallbackLanes[index % fallbackLanes.length];
+// One color per source, in order. Agents without a brand take the next spare color,
+// so two of them on the same board never share one.
+export function agentLanes(sources) {
+  let spare = 0;
+  return sources.map((source) => brandFor(source)?.lane ?? fallbackLanes[spare++ % fallbackLanes.length]);
 }
 
-export function agentAvatar(source, index = 0) {
+export function agentAvatar(source, lane = fallbackLanes[0]) {
   const brand = brandFor(source);
   const node = document.createElement("span");
   node.className = "avatar";
@@ -46,7 +49,7 @@ export function agentAvatar(source, index = 0) {
     node.innerHTML = brand.inline;
   } else {
     node.classList.add("monogram");
-    node.style.setProperty("--lane", agentLane(source, index));
+    node.style.setProperty("--lane", lane);
     node.textContent = source.trim().slice(0, 1).toUpperCase() || "?";
   }
   return node;

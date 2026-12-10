@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { button, claimsDisagree, element, latestBySource } from "./model.js";
-import { agentAvatar, agentLane, clientPresets } from "./ui/agents.js";
+import { agentAvatar, agentLanes, clientPresets } from "./ui/agents.js";
 import { emptyArt } from "./ui/art.js";
 import { diffClaims } from "./ui/diff.js";
 import { glyph, icon, iconButton, withIcon } from "./ui/icons.js";
@@ -343,12 +343,13 @@ function editor(initial) {
     const picks = element("div", "picks");
     const reported = latestBySource(claims.filter((row) => row.topic === activeTopic));
     if (reported.length) picks.append(element("span", "picks-label", "Start from"));
+    const colors = agentLanes(reported.map((row) => row.source));
     for (const [index, row] of reported.entries()) {
       const pick = button(row.source, "pick", () => {
         decision.input.value = row.claim;
         decision.input.focus();
       });
-      pick.prepend(agentAvatar(row.source, index));
+      pick.prepend(agentAvatar(row.source, colors[index]));
       picks.append(pick);
     }
     container.append(lead);
@@ -429,8 +430,9 @@ function topicList(keys) {
       else if (claims.some((row) => row.topic === value && arrivals.has(row.id))) item.classList.add("arrived");
       item.title = `${value}: ${stateLabels[state].toLowerCase()}`;
       const stack = element("span", "avatar-stack");
-      latestBySource(claims.filter((row) => row.topic === value)).slice(0, 3)
-        .forEach((row, index) => stack.append(agentAvatar(row.source, index)));
+      const sources = latestBySource(claims.filter((row) => row.topic === value)).map((row) => row.source);
+      const colors = agentLanes(sources);
+      sources.slice(0, 3).forEach((source, index) => stack.append(agentAvatar(source, colors[index])));
       item.append(glyph(state), element("span", "topic-name", topicTitle(value, prefix)),
         element("span", "visually-hidden", `. ${stateLabels[state]}`), stack);
       const entry = element("li");
@@ -457,11 +459,11 @@ function promptBox() {
   return box;
 }
 
-function claimCard(row, index, segments, lane, approval) {
+function claimCard(row, segments, lane, approval) {
   const card = element("article", arrivals.has(row.id) ? "claim arrived" : "claim");
   card.style.setProperty("--lane", lane);
   const head = element("header", "claim-head");
-  head.append(agentAvatar(row.source, index), element("h3", "", row.source));
+  head.append(agentAvatar(row.source, lane), element("h3", "", row.source));
   const same = approval ? sameClaim(row.claim, approval.decision) : false;
   if (approval) {
     const verdict = element("span", same ? "verdict same" : "verdict");
@@ -562,9 +564,10 @@ function renderWorkspace() {
   const segments = disagree
     ? diffClaims(latest.map((row) => row.claim))
     : latest.map((row) => [{ text: row.claim, changed: false }]);
+  const colors = agentLanes(latest.map((row) => row.source));
   const lanes = latest.map((row, index) => {
-    const color = agentLane(row.source, index);
-    grid.append(claimCard(row, index, segments[index], color, approval));
+    const color = colors[index];
+    grid.append(claimCard(row, segments[index], color, approval));
     if (approval) return { color, state: sameClaim(row.claim, approval.decision) ? "chosen" : "passed" };
     return { color, state: count > 1 && !disagree ? "chosen" : "open" };
   });

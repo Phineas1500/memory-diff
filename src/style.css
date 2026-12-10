@@ -292,6 +292,7 @@ body[data-mode="workspace"] .bench { min-height: min(680px, calc(100vh - 220px))
   flex-direction: column;
   align-items: flex-start;
   gap: 14px;
+  container-type: inline-size;
   min-width: 0;
   min-height: 208px;
   padding: 20px 22px 22px;
@@ -324,8 +325,8 @@ body[data-mode="workspace"] .bench { min-height: min(680px, calc(100vh - 220px))
 .verdict { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: .8125rem; font-weight: 500; color: var(--ink-3); }
 .verdict.same { color: var(--ok); }
 .quote { margin: 2px 0 6px; font-family: var(--display); font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
-.quote.xl { font-size: clamp(1.75rem, 3.2vw, 2.375rem); font-weight: 600; line-height: 1.1; letter-spacing: -.028em; }
-.quote.lg { font-size: clamp(1.25rem, 2.1vw, 1.5rem); line-height: 1.28; letter-spacing: -.015em; }
+.quote.xl { font-size: clamp(1.5rem, 9.2cqi, 2.375rem); font-weight: 600; line-height: 1.1; letter-spacing: -.028em; }
+.quote.lg { font-size: clamp(1.1875rem, 5.6cqi, 1.5rem); line-height: 1.28; letter-spacing: -.015em; }
 .quote.md { font-size: 1.0625rem; line-height: 1.45; letter-spacing: -.005em; }
 .quote.sm { font-family: var(--text); font-size: 1rem; font-weight: 400; line-height: 1.55; }
 .quote mark, .mini-sheet mark {
