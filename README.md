@@ -28,3 +28,7 @@ See [hosted chat connections](docs/hosted-connectors.md) for Claude chat setup, 
 The migrations create private per-user observations and published decisions, enable Realtime, and store agent tokens by hash. With the Supabase CLI linked to a fresh project, run `supabase db push` and `supabase functions deploy memory-mcp`. The function uses its default Supabase URL and anonymous key and authenticates memory operations through the per-agent bearer token. Configure the dashboard URL in Supabase Auth for confirmation links. For public sign-ups, configure a custom SMTP sender.
 
 To turn on **Continue with GitHub**, register a GitHub OAuth app with `https://<project-ref>.supabase.co/auth/v1/callback` as its callback URL. Enter the client ID and secret in Supabase Auth under **Sign In / Providers → GitHub**. Diffy shows the button when the provider is enabled.
+
+## Design assets
+
+The interface is set in [Funnel Display and Funnel Sans](https://github.com/Dicotype/Funnel) and [Commit Mono](https://commitmono.com), all under the SIL Open Font License. The license texts are in `src/assets/fonts`. The logos in `src/assets/logos` identify the products Diffy connects to and belong to their owners. They come from [Lobe Icons](https://github.com/lobehub/lobe-icons) and the Supabase repository.
