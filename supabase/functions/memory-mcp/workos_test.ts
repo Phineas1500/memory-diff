@@ -47,7 +47,7 @@ Deno.test("Completion binds the WorkOS external ID to the Auth-verified account"
         return Promise.resolve(Response.json({ id: owner, email: "fixture@example.com", email_confirmed_at: "confirmed" }));
       }
       assert.equal(url, "https://api.workos.com/authkit/oauth2/complete");
-      const { user } = JSON.parse(String(options?.body));
+      const { user } = JSON.parse(String((options as RequestInit | undefined)?.body));
       assert.deepEqual(user, { id: owner, email: "fixture@example.com" });
       return Promise.resolve(Response.json({ redirect_uri: `${issuer}/oauth2/continue` }));
     });
