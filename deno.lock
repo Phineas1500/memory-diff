@@ -1,12 +1,16 @@
 {
   "version": "5",
   "specifiers": {
+    "npm:jose@6.3.1": "6.3.1",
     "npm:mcp-lite@0.8.2": "0.8.2",
     "npm:zod@4.1.12": "4.1.12"
   },
   "npm": {
     "@standard-schema/spec@1.1.0": {
       "integrity": "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="
+    },
+    "jose@6.3.1": {
+      "integrity": "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg=="
     },
     "mcp-lite@0.8.2": {
       "integrity": "sha512-v78gCsmOI9cGhUsu8xRZ8NEZ6AOFPaAxm4xarP6Dhro3l9HY6Voo43MNuX+CO5oT8gpRfgJ5bMJLTSCFsp+4Kg==",
