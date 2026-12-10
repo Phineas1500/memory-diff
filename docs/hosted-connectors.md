@@ -22,6 +22,10 @@ Before enabling it in production, verify that Supabase binds the ChatGPT clientâ
 
 The migration in this repository denies OAuth clients direct dashboard reads and writes and prevents them from managing agent tokens. The staged resource checks the issuer, expiration, audience, and registered client before calling narrowly scoped database operations. It derives the workspace from the authenticated subject and attributes claims to the registered client. Its client allowlist starts empty.
 
+### Hosted staging result
+
+On December 10, 2026, a dedicated Supabase staging project issued an authorization code for a public PKCE client. Both the matching-resource and mismatched-resource token requests returned HTTP 200. The matching request issued an access token with audience `authenticated`. The deployed Diffy resource advertised its exact identifier and rejected that access token with HTTP 401. Refresh worked before grant withdrawal and stopped after withdrawal. ChatGPT activation requires an authorization server that enforces resource binding through the token exchange and issues the required audience.
+
 ### Enable in staging
 
 1. Use a separate Supabase project and an HTTPS staging deployment. Apply the migration and enable Supabase Auth's OAuth 2.1 server. Set **Site URL** to the staging origin and **Authorization Path** to `/oauth/consent.html`. Leave dynamic client registration off. Use the exact ChatGPT callback URL from its custom server setup when registering the client.
