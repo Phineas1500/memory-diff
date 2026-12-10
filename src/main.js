@@ -45,6 +45,8 @@ let requestId = 0;
 let toastTimer;
 let fresh = null;
 let pinned = false;
+let loading = false;
+let arrivals = new Set();
 
 function status(message = "", kind = "info") {
   clearTimeout(toastTimer);
@@ -315,7 +317,9 @@ function accountMenu() {
 
 function renderHeader() {
   document.body.dataset.mode = user ? "workspace" : "demo";
-  document.querySelector("#workspace-label").textContent = user ? "Your workspace" : "Sample workspace";
+  const label = document.querySelector("#workspace-label");
+  label.textContent = user ? "Your workspace" : "Sample workspace";
+  label.title = user ? "Claims appear here as your agents report them" : "";
   topActions.replaceChildren();
   introActions.replaceChildren();
   if (user) {
@@ -422,6 +426,7 @@ function topicList(keys) {
         workspace.querySelector(".topic-item[aria-current]")?.focus({ preventScroll: true });
       });
       if (value === topic) item.setAttribute("aria-current", "true");
+      else if (claims.some((row) => row.topic === value && arrivals.has(row.id))) item.classList.add("arrived");
       item.title = `${value}: ${stateLabels[state].toLowerCase()}`;
       const stack = element("span", "avatar-stack");
       latestBySource(claims.filter((row) => row.topic === value)).slice(0, 3)
@@ -453,7 +458,7 @@ function promptBox() {
 }
 
 function claimCard(row, index, segments, lane, approval) {
-  const card = element("article", "claim");
+  const card = element("article", arrivals.has(row.id) ? "claim arrived" : "claim");
   card.style.setProperty("--lane", lane);
   const head = element("header", "claim-head");
   head.append(agentAvatar(row.source, index), element("h3", "", row.source));
@@ -511,7 +516,28 @@ function decisionPanel(approval, latest, state) {
   return panel;
 }
 
+function loadingBoard() {
+  const side = element("nav", "topics");
+  side.setAttribute("aria-label", "Topics");
+  const head = element("div", "topics-head");
+  head.append(element("h2", "", "Topics"));
+  side.append(head, element("div", "skeleton row"), element("div", "skeleton row"), element("div", "skeleton row"));
+  const board = element("section", "board");
+  board.setAttribute("aria-busy", "true");
+  const grid = element("div", "claims");
+  grid.dataset.cols = 2;
+  grid.append(element("div", "skeleton sheet"), element("div", "skeleton sheet"));
+  board.append(element("p", "visually-hidden", "Loading your workspace"), element("div", "skeleton title"), grid);
+  const bench = element("div", "bench");
+  bench.append(side, board);
+  workspace.replaceChildren(bench);
+}
+
 function renderWorkspace() {
+  if (loading) {
+    loadingBoard();
+    return;
+  }
   const latest = latestBySource(claims.filter((row) => row.topic === topic));
   const approval = resolutions.find((row) => row.topic === topic);
   const disagree = claimsDisagree(latest);
@@ -574,8 +600,16 @@ async function refresh(owner) {
   const error = reports.error ?? approved.error;
   if (error) {
     status(error.message, "error");
+    if (loading) {
+      loading = false;
+      renderWorkspace();
+    }
     return;
   }
+  // Claims that show up after the first load get a brief highlight.
+  const known = new Set(claims.map((row) => row.id));
+  arrivals = new Set(loading ? [] : reports.data.filter((row) => !known.has(row.id)).map((row) => row.id));
+  loading = false;
   claims = reports.data;
   resolutions = approved.data;
   // Until the user picks a topic, open one that has something to compare.
@@ -584,6 +618,7 @@ async function refresh(owner) {
     topic = active.find((value) => topicState(value) === "differ") ?? [...active].sort()[0];
   }
   renderWorkspace();
+  arrivals = new Set();
 }
 
 async function changeSession(nextUser) {
@@ -595,6 +630,8 @@ async function changeSession(nextUser) {
     void supabase.removeChannel(channel);
     channel = null;
   }
+  delete document.body.dataset.live;
+  loading = Boolean(user);
   topic = "ship-date";
   pinned = false;
   claims = user ? [] : demoClaims;
@@ -609,6 +646,7 @@ async function changeSession(nextUser) {
     .on("postgres_changes", { event: "*", schema: "public", table: "observations", filter }, () => void refresh(owner))
     .on("postgres_changes", { event: "*", schema: "public", table: "resolutions", filter }, () => void refresh(owner))
     .subscribe((state) => {
+      if (user?.id === owner) document.body.dataset.live = String(state === "SUBSCRIBED");
       if (state === "SUBSCRIBED") void refresh(owner);
       if (user?.id === owner && (state === "CHANNEL_ERROR" || state === "TIMED_OUT")) {
         status("Live updates are reconnecting. Reload the page to refresh immediately.");

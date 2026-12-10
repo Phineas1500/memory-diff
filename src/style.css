@@ -101,6 +101,9 @@ code, pre { font-family: var(--mono); }
   white-space: nowrap;
 }
 .mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 3px 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -109,6 +112,7 @@ code, pre { font-family: var(--mono); }
   color: var(--ink-2);
   white-space: nowrap;
 }
+body[data-live="true"] .mode::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok-bright); }
 .icon-link { margin-left: auto; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 9px; }
 .icon-link:hover { background: var(--bench); }
 .top-actions { display: flex; align-items: center; gap: 8px; }
@@ -193,7 +197,7 @@ main { flex: 1; width: 100%; max-width: var(--page); margin-inline: auto; paddin
 .intro-actions:empty { display: none; }
 .works-with { display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; font-weight: 500; color: var(--ink-3); }
 .works-with img { display: block; }
-body[data-mode="workspace"] :is(.intro, .how) { display: none; }
+body[data-mode="workspace"] :is(.intro, .how, .about) { display: none; }
 body[data-mode="workspace"] #workspace { padding-top: 28px; }
 
 /* Bench: topics beside the board */
@@ -434,8 +438,17 @@ body[data-mode="workspace"] .bench { min-height: min(680px, calc(100vh - 220px))
 .secondary.on-ink:hover { border-color: #5a6588; background: #1d2540; }
 .decision :focus-visible, .toast :focus-visible { outline-color: #9db0ff; }
 
+/* Loading placeholders */
+.skeleton { border-radius: 10px; background: #e6e9f0; }
+.skeleton.row { height: 38px; margin: 2px 0; }
+.skeleton.title { width: min(240px, 60%); height: 32px; margin-bottom: 20px; }
+.skeleton.sheet { height: 208px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+
 /* The one orchestrated moment: publishing */
 @media (prefers-reduced-motion: no-preference) {
+  .skeleton:not(.sheet) { animation: breathe 1.2s ease-in-out infinite alternate; }
+  .claim.arrived { animation: arrive 1.8s ease-out; }
+  .topic-item.arrived { animation: nudge 1.8s ease-out; }
   .board.fresh .rail > svg path.chosen { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .4s ease-out forwards; }
   .board.fresh .rail > svg path.stem.chosen { animation-duration: .2s; animation-delay: .35s; }
   .board.fresh .rail-node { animation: pop .4s .45s cubic-bezier(.3, 1.6, .5, 1) backwards; }
@@ -444,6 +457,9 @@ body[data-mode="workspace"] .bench { min-height: min(680px, calc(100vh - 220px))
   .toast { animation: drop .2s ease-out; }
 }
 @keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes breathe { to { opacity: .55; } }
+@keyframes arrive { from { box-shadow: 0 0 0 4px color-mix(in oklab, var(--lane) 45%, transparent); } }
+@keyframes nudge { from { background: color-mix(in oklab, var(--cool) 16%, white); } }
 @keyframes pop { from { transform: scale(.4); opacity: 0; } }
 @keyframes settle { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
@@ -516,6 +532,24 @@ body[data-mode="workspace"] .bench { min-height: min(680px, calc(100vh - 220px))
   font: 600 1.125rem/1.2 var(--display);
   color: #fff;
 }
+
+/* Why it exists, and what it runs on */
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px clamp(32px, 6vw, 88px);
+  margin-top: clamp(56px, 8vw, 88px);
+  padding-top: clamp(40px, 5vw, 56px);
+  border-top: 1px solid var(--line);
+}
+.about h2 { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; font: 600 clamp(1.5rem, 3vw, 2rem)/1.1 var(--display); letter-spacing: -.02em; }
+.about-why p { max-width: 30ch; font: 500 clamp(1.25rem, 2.2vw, 1.5rem)/1.3 var(--display); letter-spacing: -.015em; text-wrap: pretty; }
+.about-why p + p { margin-top: 16px; color: var(--ink-3); }
+.about dl { margin: 0; }
+.about dl > div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.about dt { font-weight: 600; }
+.about dd { margin: 0; color: var(--ink-2); text-wrap: pretty; }
+.about code { padding: 1px 5px; border-radius: 5px; background: var(--bench); font-size: .875em; }
 
 /* Footer */
 .footer { border-top: 1px solid var(--line); font-size: .875rem; color: var(--ink-3); }
@@ -644,13 +678,15 @@ pre {
   overflow-wrap: anywhere;
 }
 
-/* Toasts sit under the top bar so they never cover the decision */
+/* Toasts sit in the open middle of the top bar so they never cover the board */
 .toasts {
   position: fixed;
-  top: 76px;
-  right: max(14px, calc((100vw - var(--page)) / 2 + var(--gutter)));
+  top: 9px;
+  left: 50%;
   z-index: 20;
-  width: min(400px, calc(100% - 28px));
+  width: max-content;
+  max-width: min(560px, calc(100% - 28px));
+  transform: translateX(-50%);
   pointer-events: none;
 }
 .toast {
@@ -690,12 +726,15 @@ pre {
   .avatar-stack { display: none; }
   .topics .reset { flex: none; margin: 0 0 0 auto; }
   .steps { grid-template-columns: minmax(0, 1fr); max-width: 520px; }
+  .about { grid-template-columns: minmax(0, 1fr); }
+  .about-why p { max-width: 34ch; }
 }
 @media (max-width: 520px) {
   .mode { display: none; }
   .board-title h2 { font-size: 1.5rem; }
   .decision { padding-inline: 18px; }
   .client-picker { grid-template-columns: minmax(0, 1fr); }
+  .about dl > div { grid-template-columns: minmax(0, 1fr); }
   .client-option { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
   dialog { padding: 20px; }
 }

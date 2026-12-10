@@ -4,15 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#ffffff">
-    <meta name="description" content="Compare what your AI assistants remember and publish the decision they should share.">
+    <meta name="description" content="Diffy is shared memory for AI coding agents. Compare what Claude Code and Codex remember, see where they disagree, and publish one decision both recall.">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Diffy">
-    <meta property="og:description" content="Compare what your AI assistants remember and publish the decision they should share.">
+    <meta property="og:title" content="Diffy: see where your AI agents disagree">
+    <meta property="og:description" content="Diffy is shared memory for AI coding agents. Compare what Claude Code and Codex remember, see where they disagree, and publish one decision both recall.">
     <meta property="og:image" content="https://memory-diff.vercel.app/og.png">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <title>Diffy</title>
+    <title>Diffy: see where your AI agents disagree</title>
   </head>
   <body data-mode="demo">
     <header class="topbar">
@@ -35,7 +35,7 @@
       <section class="intro">
         <h1>See where your agents disagree.</h1>
         <div class="intro-copy">
-          <p>Ask Claude Code and Codex about the same topic. Compare what each one remembers, then publish the one decision both will recall.</p>
+          <p>Diffy is shared memory for AI coding agents. Claude Code and Codex each report what they remember, you see where the answers differ, and you publish the one decision both recall.</p>
           <div class="intro-row">
             <div class="intro-actions" id="intro-actions"></div>
             <p class="works-with">
@@ -102,12 +102,43 @@
           </li>
         </ol>
       </section>
+      <section class="about" aria-labelledby="about-title">
+        <div class="about-why">
+          <h2 id="about-title">Why it exists</h2>
+          <p>Every assistant keeps its own memory. Tell Claude Code you ship Monday, and Codex still plans for Friday.</p>
+          <p>Diffy puts their answers side by side so you catch the disagreement before it turns into wrong code. Nothing is shared until you publish it.</p>
+        </div>
+        <div class="about-stack">
+          <h2>
+            <img src="/src/assets/logos/supabase.svg" alt="" width="26" height="26">
+            Built on Supabase
+          </h2>
+          <dl>
+            <div>
+              <dt>Postgres</dt>
+              <dd>Stores every claim and decision. Row-level security keeps each workspace private.</dd>
+            </div>
+            <div>
+              <dt>Edge Functions</dt>
+              <dd>Run the MCP server that gives agents the <code>remember</code>, <code>recall</code>, and <code>list_topics</code> tools.</dd>
+            </div>
+            <div>
+              <dt>Realtime</dt>
+              <dd>Shows a claim on the board the moment an agent reports it.</dd>
+            </div>
+            <div>
+              <dt>Auth</dt>
+              <dd>Signs you in with GitHub or email. Each agent gets its own token that you can revoke.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
     </main>
     <footer class="footer">
       <div class="footer-inner">
         <p class="built">
           <img src="/src/assets/logos/supabase.svg" alt="" width="18" height="18">
-          Built on Supabase Postgres, Auth, Realtime, and Edge Functions.
+          Built on Supabase
         </p>
         <p>Product logos belong to their owners. <a href="https://github.com/Phineas1500/memory-diff">Source on GitHub</a></p>
       </div>

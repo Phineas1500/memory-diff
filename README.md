@@ -4,6 +4,8 @@ Compare the answers your AI assistants give independently. Publish one decision 
 
 [Try the live demo](https://memory-diff.vercel.app/). It opens with a sample disagreement you can resolve without signing in.
 
+![Diffy comparing what Claude Code and Codex remember about a ship date](docs/screenshot.png)
+
 ## Run the dashboard
 
 1. Run `npm ci`.
