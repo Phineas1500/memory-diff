@@ -1,4 +1,4 @@
-# Memory Diff
+# Diffy
 
 Compare the answers your AI assistants give independently. Publish one decision for both to recall.
 
@@ -25,4 +25,4 @@ In a fresh Claude Code or Codex session opened in this repository with the `memo
 
 The migrations create private per-user observations and published decisions, enable Realtime, and store agent tokens by hash. With the Supabase CLI linked to a fresh project, run `supabase db push` and `supabase functions deploy memory-mcp`. The function uses its default Supabase URL and anonymous key and authenticates memory operations through the per-agent bearer token. Configure the dashboard URL in Supabase Auth for confirmation links. For public sign-ups, configure a custom SMTP sender.
 
-To turn on **Continue with GitHub**, register a GitHub OAuth app with `https://<project-ref>.supabase.co/auth/v1/callback` as its callback URL. Enter the client ID and secret in Supabase Auth under **Sign In / Providers → GitHub**. The dashboard shows the button when the provider is enabled.
+To turn on **Continue with GitHub**, register a GitHub OAuth app with `https://<project-ref>.supabase.co/auth/v1/callback` as its callback URL. Enter the client ID and secret in Supabase Auth under **Sign In / Providers → GitHub**. Diffy shows the button when the provider is enabled.

@@ -29,9 +29,9 @@ Deno.serve((request) => {
 
   const token = request.headers.get("Authorization")?.match(/^Bearer ([0-9a-f-]{72})$/i)?.[1];
   if (!token) {
-    return new Response("Use an agent token from the Memory Diff dashboard", {
+    return new Response("Use an agent token from the Diffy dashboard", {
       status: 401,
-      headers: { "WWW-Authenticate": 'Bearer realm="Memory Diff"' },
+      headers: { "WWW-Authenticate": 'Bearer realm="Diffy"' },
     });
   }
 
