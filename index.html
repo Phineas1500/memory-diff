@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#eef2fa">
+    <meta name="description" content="Compare what your AI assistants remember and publish the decision they should share.">
+    <title>Memory Diff</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./"><span aria-hidden="true" class="mark"><i></i><i></i></span>Memory Diff</a>
+      <div class="top-actions" id="top-actions"></div>
+    </header>
+    <main id="app">
+      <section class="intro">
+        <p id="workspace-label" class="workspace-label"></p>
+        <h1>What do your agents remember?</h1>
+        <p>Compare their answers and decide what they’ll remember together.</p>
+      </section>
+      <div id="workspace"></div>
+      <p class="feedback" id="feedback" role="status"></p>
+    </main>
+    <dialog id="dialog"></dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

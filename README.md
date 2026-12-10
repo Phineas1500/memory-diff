@@ -1,0 +1,22 @@
+# Memory Diff
+
+Compare the answers your AI assistants give independently. Publish one decision for both to recall.
+
+## Run the dashboard
+
+1. Run `npm ci`.
+2. Copy `.env.example` to `.env.local` and enter the Supabase project URL and publishable key. The sample comparison also works without credentials.
+3. Run `npm run dev`. A production dashboard build is available via `npm run build` in `dist/`.
+
+## Try a real handoff
+
+1. Sign in to the dashboard. Confirm your email when creating an account.
+2. Open **Connect an agent** and generate a separate token for each client. The dashboard provides setup commands for Claude Code and Codex CLI. Keep the tokens private. To revoke one, enter the same agent name.
+3. In separate sessions, ask each client for its current answer about the same topic. Ask it to call `remember` with the answer as `claim` and the same `topic` key, such as `ship-date`.
+4. Open that topic on the dashboard. Choose or edit a claim and publish it. Ask each client to call `recall` with the topic key.
+
+The public sample runs in the browser and resets on reload. Real comparisons are private to the signed-in user. Claims are what each client reports, with the source assigned by its token. The dashboard flags differences in normalized wording and relies on the user to decide whether they are material. Recall serves the published decision only.
+
+## Supabase setup
+
+The migrations create private per-user observations and published decisions, enable Realtime, and store agent tokens by hash. With the Supabase CLI linked to a fresh project, run `supabase db push` and `supabase functions deploy memory-mcp`. The function uses its default Supabase URL and anonymous key and authenticates memory operations through the per-agent bearer token. Configure the dashboard URL in Supabase Auth for confirmation links. For public sign-ups, configure a custom SMTP sender.

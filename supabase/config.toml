@@ -1,0 +1,4 @@
+project_id = "memory-diff"
+
+[functions.memory-mcp]
+verify_jwt = false
