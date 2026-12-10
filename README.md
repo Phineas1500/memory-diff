@@ -13,7 +13,7 @@ Compare the answers your AI assistants give independently. Publish one decision 
 ## Try a real handoff
 
 1. Sign in to the dashboard with GitHub or email. Confirm your email when creating an email account.
-2. Open **Connect an agent** and generate a separate token for each client. The dashboard provides setup commands for Claude Code and Codex CLI. Keep the tokens private. To revoke one, enter the same agent name.
+2. Open **Connect an agent** and generate a separate token for each client. Run the Claude Code command from the project where you want Diffy. For Codex, paste the configuration block into your private `~/.codex/config.toml` and open a new session. Keep the tokens private and keep this block out of your repository. To revoke one, enter the same agent name.
 3. In separate sessions, ask each client for its current answer about the same topic. Ask it to call `remember` with the answer as `claim` and the same `topic` key, such as `ship-date`.
 4. Open that topic on the dashboard. Choose or edit a claim and publish it. Ask each client to call `recall` with the topic key.
 

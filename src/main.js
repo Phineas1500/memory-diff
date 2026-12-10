@@ -133,20 +133,32 @@ function connectAgents() {
       const { data: token, error } = await supabase.rpc("issue_agent_token", { p_source: name });
       if (error) throw error;
       const endpoint = `${url}/functions/v1/memory-mcp`;
-      const codex = `export MEMORY_DIFF_TOKEN=${token}\ncodex mcp add memory-diff --url ${endpoint} --bearer-token-env-var MEMORY_DIFF_TOKEN`;
+      const codex = `[mcp_servers.memory-diff]\nurl = "${endpoint}"\nhttp_headers = { Authorization = "Bearer ${token}" }`;
       const claude = `claude mcp add --transport http memory-diff ${endpoint} --header "Authorization: Bearer ${token}"`;
-      for (const [label, command] of [["Claude Code", claude], ["Codex", codex]]) {
-        output.append(element("h3", "", label), element("pre", "", command),
-          button("Copy command", "quiet", async (event) => {
+      const setupOptions = [
+        { label: "Claude Code", text: claude, copyLabel: "Copy Claude Code command" },
+        {
+          label: "Codex",
+          text: codex,
+          copyLabel: "Copy Codex configuration",
+          help: "Add this block to your private ~/.codex/config.toml, replacing an existing memory-diff block if present. Then open a new Codex session.",
+        },
+      ];
+
+      for (const { label, text, copyLabel, help } of setupOptions) {
+        output.append(element("h3", "", label));
+        if (help) output.append(element("p", "", help));
+        output.append(element("pre", "", text),
+          button(copyLabel, "quiet", async (event) => {
             try {
-              await navigator.clipboard.writeText(command);
+              await navigator.clipboard.writeText(text);
               event.target.textContent = "Copied";
             } catch {
-              event.target.textContent = "Select and copy the command above";
+              event.target.textContent = "Select and copy the text above";
             }
           }));
       }
-      return "Copy the command now. Generating another token for this name revokes the previous one.";
+      return "Copy the setup for your client now. Generating another token for this name revokes the previous one.";
     });
     const revokeStatus = element("p", "feedback");
     revokeStatus.setAttribute("role", "status");
