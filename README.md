@@ -19,6 +19,8 @@ Compare the answers your AI assistants give independently. Publish one decision 
 
 The public sample runs in the browser and resets on reload. Real comparisons are private to the signed-in user. Claims are what each client reports, with the source assigned by its token. The dashboard flags differences in normalized wording and relies on the user to decide whether they are material. Recall serves the published decision only.
 
+In a fresh Claude Code or Codex session opened in this repository with the `memory-diff` MCP connection, you can say something like “We’re launching with GitHub sign-in first.” The [project instructions](AGENTS.md) tell the agent to submit durable decisions from ordinary conversation. It checks existing topic names before choosing a key. Your client may ask permission to run a tool. The claim still waits for your review in the dashboard.
+
 ## Supabase setup
 
 The migrations create private per-user observations and published decisions, enable Realtime, and store agent tokens by hash. With the Supabase CLI linked to a fresh project, run `supabase db push` and `supabase functions deploy memory-mcp`. The function uses its default Supabase URL and anonymous key and authenticates memory operations through the per-agent bearer token. Configure the dashboard URL in Supabase Auth for confirmation links. For public sign-ups, configure a custom SMTP sender.

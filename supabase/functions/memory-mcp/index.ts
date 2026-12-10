@@ -40,6 +40,21 @@ Deno.serve((request) => {
     version: "0.1.0",
     schemaAdapter: (schema) => z.toJSONSchema(schema as z.ZodType),
   });
+  mcp.tool("list_topics", {
+    description: "List up to 50 recently used topic keys for the connected workspace. Look here before inventing a key so claims about the same subject can be compared. Returns topic names only, including topics with pending claims.",
+    inputSchema: z.object({
+      prefix: z.string().max(80).regex(/^[a-z0-9-]*$/).default("")
+        .describe("Optional literal prefix to limit the list to one project."),
+    }),
+    handler: async ({ prefix }: { prefix: string }) => {
+      try {
+        const topics = await rpc("agent_list_topics", { p_token: token, p_prefix: prefix });
+        return result(JSON.stringify(topics));
+      } catch (error) {
+        return result(error instanceof Error ? error.message : "Could not list memory topics", true);
+      }
+    },
+  });
   mcp.tool("remember", {
     description: "Submit what you currently believe about a topic for the user to review. The claim remains pending until the user publishes a decision.",
     inputSchema: z.object({ topic, claim: z.string().trim().min(1).max(2000) }),
