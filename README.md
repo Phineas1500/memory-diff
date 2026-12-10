@@ -17,7 +17,7 @@ Compare the answers your AI assistants give independently. Publish one decision 
 3. In separate sessions, ask each client for its current answer about the same topic. Ask it to call `remember` with the answer as `claim` and the same `topic` key, such as `ship-date`.
 4. Open that topic on the dashboard. Choose or edit a claim and publish it. Ask each client to call `recall` with the topic key.
 
-The public sample runs in the browser and resets on reload. Real comparisons are private to the signed-in user. Claims are what each client reports, with the source assigned by its token. The dashboard flags differences in normalized wording and relies on the user to decide whether they are material. Recall serves the published decision only.
+The public sample runs in the browser and resets on reload. Real comparisons are private to the signed-in user. Claims are what each client reports, with the source assigned by its token. The dashboard highlights likely conflicts for straightforward cases, such as different ship days, and marks other wording differences for review. You can dismiss an agent’s latest claim and restore it from **Dismissed claims**. Unpublishing withdraws a decision from recall and keeps its text available to publish again.
 
 In a fresh Claude Code or Codex session opened in this repository with the `memory-diff` MCP connection, you can say something like “We’re launching with GitHub sign-in first.” The [project instructions](AGENTS.md) tell the agent to submit durable decisions from ordinary conversation. It checks existing topic names before choosing a key. Your client may ask permission to run a tool. The claim still waits for your review in the dashboard.
 

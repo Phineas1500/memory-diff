@@ -104,7 +104,18 @@ h1 {
 .agent-icon.coral { background: var(--coral); color: #822e29; }
 .agent-icon.indigo { background: #dee2ff; color: #34388e; }
 .quote { font-size: clamp(1.25rem, 3vw, 2.15rem); font-weight: 650; letter-spacing: -.045em; line-height: 1.16; margin: 17px 0 21px; white-space: pre-wrap; }
-.claim-button { margin-top: auto; }
+.claim-actions, .decision-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.claim-actions { margin-top: auto; }
+.dismissed-claims {
+  margin-top: 14px;
+  padding: 12px 15px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.dismissed-claims summary { cursor: pointer; font-weight: 650; }
+.dismissed-claim { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.dismissed-claim p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .decision {
   display: flex;
   gap: 12px;
@@ -177,7 +188,7 @@ pre { font-size: .78rem; background: #eef2fa; border-radius: 6px; padding: 9px; 
   .intro { margin-bottom: 31px; }
   .claim, .empty { padding: 14px; min-height: 160px; }
   .decision { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-  .decision .primary { grid-column: 2; justify-self: start; }
+  .decision-actions { grid-column: 2; justify-self: start; }
   .comparison-status { padding-inline: 13px; }
   .topbar { padding-inline: 17px; flex-wrap: wrap; }
 }

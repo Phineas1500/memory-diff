@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { button, claimsDisagree, element, latestBySource } from "./model.js";
+import { button, compareClaims, element, latestBySource } from "./model.js";
 import "./style.css";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -19,6 +19,7 @@ let user = null;
 let channel;
 let topic = "ship-date";
 let claims = demoClaims;
+let dismissedClaims = [];
 let resolutions = [];
 let requestId = 0;
 
@@ -196,7 +197,7 @@ function editor(initial) {
     form(container, [decision], "Publish decision", async () => {
       const value = decision.input.value.trim();
       if (!value) throw new Error("Enter the decision you want to publish.");
-      const resolution = { topic: activeTopic, decision: value, published_at: new Date().toISOString() };
+      const resolution = { topic: activeTopic, decision: value, published_at: new Date().toISOString(), unpublished_at: null };
       if (owner) {
         const { data, error } = await supabase.rpc("publish_decision", { p_topic: activeTopic, p_decision: value });
         if (error) throw error;
@@ -226,10 +227,47 @@ function openTopic() {
   });
 }
 
+async function reviewAction(control, procedure, args, success, unavailable) {
+  const owner = user?.id;
+  if (!owner) return;
+  control.disabled = true;
+  try {
+    const { data, error } = await supabase.rpc(procedure, args);
+    if (user?.id !== owner) return;
+    if (error) throw error;
+    status(data ? success : unavailable);
+    await refresh(owner);
+  } catch (error) {
+    if (user?.id === owner) status(error.message);
+  } finally {
+    control.disabled = false;
+  }
+}
+
+function dismissalButton(row, dismissed) {
+  return button(dismissed ? "Dismiss claim" : "Restore claim", "quiet", (event) => reviewAction(
+    event.currentTarget,
+    "set_observation_dismissed",
+    { p_observation_id: row.id, p_dismissed: dismissed },
+    dismissed ? "Claim dismissed." : "Claim restored.",
+    "That claim is no longer available.",
+  ));
+}
+
+const comparisonCopy = {
+  waiting: ["", "Waiting for comparison"],
+  match: ["=", "Claims match"],
+  different: ["≈", "Different wording"],
+  conflict: ["≠", "Likely conflict"],
+};
+
 function renderWorkspace() {
-  const latest = latestBySource(claims.filter((row) => row.topic === topic));
-  const approval = resolutions.find((row) => row.topic === topic);
-  const disagree = claimsDisagree(latest);
+  const latest = latestBySource(claims.filter((row) => row.topic === topic && !row.dismissed_at));
+  const archived = dismissedClaims.filter((row) => row.topic === topic);
+  const decisionRecord = resolutions.find((row) => row.topic === topic);
+  const approval = decisionRecord && !decisionRecord.unpublished_at;
+  const comparison = compareClaims(latest);
+  const [symbol, comparisonLabel] = comparisonCopy[comparison];
   const toolbar = element("div", "comparison-heading");
   const heading = element("div", "topic-heading");
   const topicLabel = element("h2", "", topic === "ship-date" ? "Ship date" : topic.replaceAll("-", " "));
@@ -238,7 +276,7 @@ function renderWorkspace() {
   if (user) {
     const picker = element("select");
     picker.setAttribute("aria-label", "Switch topic");
-    const keys = [...new Set([topic, ...claims.map((row) => row.topic), ...resolutions.map((row) => row.topic)])].sort();
+    const keys = [...new Set([topic, ...claims.map((row) => row.topic), ...dismissedClaims.map((row) => row.topic), ...resolutions.map((row) => row.topic)])].sort();
     for (const value of keys) {
       const option = element("option", "", value);
       option.value = value;
@@ -259,9 +297,13 @@ function renderWorkspace() {
     }));
   }
   const board = element("section", "board");
-  const strip = element("div", `comparison-status ${disagree ? "mismatch" : ""}`);
-  strip.append(element("span", "indicator", disagree ? "≠" : "="),
-    element("strong", "", disagree ? "Claims differ" : latest.length > 1 ? "Claims match" : "Waiting for comparison"),
+  const strip = element("div", `comparison-status ${comparison === "conflict" ? "mismatch" : ""}`);
+  if (symbol) {
+    const indicator = element("span", "indicator", symbol);
+    indicator.setAttribute("aria-hidden", "true");
+    strip.append(indicator);
+  }
+  strip.append(element("strong", "", comparisonLabel),
     element("span", "claim-count", `${latest.length} agent ${latest.length === 1 ? "report" : "reports"}`));
   board.append(strip);
 
@@ -271,7 +313,10 @@ function renderWorkspace() {
     const name = element("div", "agent");
     name.append(element("span", index % 2 ? "agent-icon indigo" : "agent-icon coral", row.source.slice(0, 1).toUpperCase()),
       element("h3", "", row.source));
-    card.append(name, element("p", "quote", row.claim), button("Use this claim", "claim-button", () => editor(row.claim)));
+    const actions = element("div", "claim-actions");
+    actions.append(button("Use this claim", "claim-button", () => editor(row.claim)));
+    if (user) actions.append(dismissalButton(row, true));
+    card.append(name, element("p", "quote", row.claim), actions);
     grid.append(card);
   }
   if (latest.length < 2) {
@@ -284,26 +329,54 @@ function renderWorkspace() {
 
   const decision = element("section", `decision ${approval ? "published" : ""}`);
   const detail = element("div", "decision-content");
-  detail.append(element("h3", "", approval ? "Published decision" : "Shared decision"),
-    element("p", "", approval?.decision ?? "Choose a claim or write the decision yourself."));
-  decision.append(element("span", "decision-icon", approval ? "✓" : "↳"), detail,
-    button(approval ? "Edit decision" : "Write a decision", "primary", () => editor(approval?.decision ?? "")));
+  const decisionTitle = approval ? "Published decision" : decisionRecord ? "Unpublished decision" : "Shared decision";
+  detail.append(element("h3", "", decisionTitle),
+    element("p", "", decisionRecord?.decision ?? "Choose a claim or write the decision yourself."));
+  const actions = element("div", "decision-actions");
+  const editLabel = approval ? "Edit decision" : decisionRecord ? "Publish again" : "Write a decision";
+  actions.append(button(editLabel, "primary", () => editor(decisionRecord?.decision ?? "")));
+  if (user && approval) {
+    actions.append(button("Unpublish", "quiet", (event) => reviewAction(
+      event.currentTarget,
+      "unpublish_decision",
+      { p_topic: decisionRecord.topic, p_published_at: decisionRecord.published_at },
+      "Decision unpublished. Connected agents can no longer recall it.",
+      "The decision changed. Review the latest version before unpublishing.",
+    )));
+  }
+  decision.append(element("span", "decision-icon", approval ? "✓" : "↳"), detail, actions);
+
+  const previousArchive = workspace.querySelector(".dismissed-claims");
   workspace.replaceChildren(toolbar, board, decision);
+  if (archived.length) {
+    const archive = element("details", "dismissed-claims");
+    archive.dataset.topic = topic;
+    archive.open = previousArchive?.dataset.topic === topic && previousArchive.open;
+    archive.append(element("summary", "", `Dismissed claims (${archived.length})`));
+    for (const row of archived) {
+      const report = element("div", "dismissed-claim");
+      report.append(element("strong", "", row.source), element("p", "", row.claim), dismissalButton(row, false));
+      archive.append(report);
+    }
+    workspace.append(archive);
+  }
 }
 
 async function refresh(owner) {
   const currentRequest = ++requestId;
-  const [reports, approved] = await Promise.all([
-    supabase.from("latest_observations").select("id,topic,source,claim").eq("owner_id", owner).order("id", { ascending: false }),
-    supabase.from("resolutions").select("topic,decision,published_at").eq("owner_id", owner),
+  const [reports, dismissed, approved] = await Promise.all([
+    supabase.from("latest_observations").select("id,topic,source,claim,dismissed_at").eq("owner_id", owner).order("id", { ascending: false }),
+    supabase.from("observations").select("id,topic,source,claim").eq("owner_id", owner).not("dismissed_at", "is", null).order("id", { ascending: false }),
+    supabase.from("resolutions").select("topic,decision,published_at,unpublished_at").eq("owner_id", owner),
   ]);
   if (currentRequest !== requestId || user?.id !== owner) return;
-  const error = reports.error ?? approved.error;
+  const error = reports.error ?? dismissed.error ?? approved.error;
   if (error) {
     status(error.message);
     return;
   }
   claims = reports.data;
+  dismissedClaims = dismissed.data;
   resolutions = approved.data;
   renderWorkspace();
 }
@@ -319,6 +392,7 @@ async function changeSession(nextUser) {
   }
   topic = "ship-date";
   claims = user ? [] : demoClaims;
+  dismissedClaims = [];
   resolutions = [];
   status();
   renderHeader();
