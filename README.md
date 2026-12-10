@@ -2,7 +2,7 @@
 
 Compare the answers your AI assistants give independently. Publish one decision for both to recall.
 
-[Try the live demo](https://memory-diff-phineas-projects.vercel.app/). It opens with a sample disagreement you can resolve without signing in.
+[Try the live demo](https://memory-diff.vercel.app/). It opens with a sample disagreement you can resolve without signing in.
 
 ## Run the dashboard
 
