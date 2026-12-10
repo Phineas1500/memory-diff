@@ -66,9 +66,42 @@ function form(container, fields, label, onSubmit) {
   container.append(node);
 }
 
+async function githubSignIn(container) {
+  let settings;
+  try {
+    const response = await fetch(new URL("/auth/v1/settings", url), { headers: { apikey: key } });
+    if (!response.ok) return;
+    settings = await response.json();
+  } catch {
+    return;
+  }
+  if (settings.external?.github !== true) return;
+
+  const message = element("p", "feedback");
+  message.setAttribute("role", "status");
+  const signInButton = button("Continue with GitHub", "primary", async () => {
+    signInButton.disabled = true;
+    message.textContent = "";
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "github",
+        options: { redirectTo: location.origin },
+      });
+      if (error) throw error;
+    } catch {
+      message.textContent = "Could not start GitHub sign-in. Try again.";
+      signInButton.disabled = false;
+    }
+  });
+  container.append(signInButton, message, element("p", "auth-divider", "Or use email"));
+}
+
 function signIn(createAccount = false) {
   if (dialog.open) dialog.close();
   showDialog(createAccount ? "Create your workspace" : "Sign in", (container) => {
+    const social = element("div", "social-sign-in");
+    container.append(social);
+    void githubSignIn(social);
     const email = field("Email", "email", "you@example.com");
     const password = field("Password", "password", "At least 8 characters");
     password.input.autocomplete = createAccount ? "new-password" : "current-password";
@@ -307,6 +340,15 @@ async function changeSession(nextUser) {
 
 renderHeader();
 renderWorkspace();
+const callbackUrl = new URL(location.href);
+const callbackParams = new URLSearchParams(callbackUrl.hash.slice(1));
+for (const params of [callbackUrl.searchParams, callbackParams]) {
+  if (!params.has("error_code")) continue;
+  for (const field of ["error", "error_code", "error_description"]) params.delete(field);
+  callbackUrl.hash = callbackParams.toString();
+  history.replaceState(history.state, "", callbackUrl);
+  status("Sign-in didn’t finish. Try signing in again.");
+}
 supabase?.auth.onAuthStateChange((_event, session) => {
   setTimeout(() => void changeSession(session?.user ?? null), 0);
 });

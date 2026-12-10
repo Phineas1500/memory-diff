@@ -150,6 +150,15 @@ dialog {
 dialog::backdrop { background: #151d3877; }
 dialog h2 { margin: 0 58px 16px 0; letter-spacing: -.04em; }
 .dialog-close { position: absolute; top: 14px; right: 14px; }
+.social-sign-in:empty { display: none; }
+.social-sign-in .primary { width: 100%; }
+.auth-divider {
+  color: var(--muted);
+  font-size: .89rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+  margin: 14px 0;
+}
 .field { display: grid; gap: 5px; margin: 0 0 14px; font-size: .92rem; font-weight: 650; }
 .field input, .field textarea {
   border: 1px solid var(--line);
